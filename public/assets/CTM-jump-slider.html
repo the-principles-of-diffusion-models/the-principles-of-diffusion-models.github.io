@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>CTM · Long jump and local diffusion slope</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#fff}body{font-family:Calibri,"Segoe UI",Arial,sans-serif;color:#223137}
+#sheet{position:absolute;left:50%;top:50%;width:1280px;height:720px;background:white;transform:translate(-50%,-50%) scale(var(--scale,1));transform-origin:center;overflow:hidden}
+h1{position:absolute;left:33px;top:19px;width:1210px;margin:0;height:72px;display:flex;align-items:center;white-space:pre;font-size:51px;font-weight:400;letter-spacing:-1.25px;line-height:1.08;color:#111}
+h1 strong{font-weight:700}
+#sheet::before{content:"";position:absolute;left:35px;right:35px;top:90px;height:1px;background:#c7cccd}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}svg text{font-family:Calibri,"Segoe UI",Arial,sans-serif}
+svg .mathtext{font-family:"Cambria Math",Cambria,Georgia,serif;font-style:italic}
+.mode{position:absolute;left:851px;width:390px}
+#finite{top:198px;color:#a44a1c}#local{top:347px;color:#bed4ca}
+.mode h2{font-size:36px;margin:0 0 8px;line-height:1.12;letter-spacing:-.45px}
+.formula{font-family:"Cambria Math",Cambria,"Times New Roman",serif;font-size:34px;line-height:1.35;white-space:nowrap}
+.formula b{font-weight:700}.formula sub{font-size:.65em;line-height:0;vertical-align:-.28em;font-style:italic}.role{font-size:22px;margin-top:2px}
+#control-row{position:absolute;top:578px;left:57px;right:55px;height:63px;border-top:1px solid #cbd5d9;display:flex;align-items:center}
+#control-row label{position:absolute;font-weight:700;font-size:27px;left:0}
+#large,#zero{position:absolute;color:#50636c;font-size:23px}#large{left:114px;width:176px;text-align:right}#zero{left:846px}
+#gap{position:absolute;left:306px;width:527px;margin:0;height:40px;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer;touch-action:none}
+#gap:focus-visible{outline:2px solid #496574;outline-offset:4px;border-radius:4px}
+#gap::-webkit-slider-runnable-track{height:3px;background:#a7b5ba;border-radius:2px}#gap::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;background:#41585e;border:0;border-radius:50%;width:16px;height:16px;margin-top:-6.5px;box-shadow:none}
+#gap::-moz-range-track{height:3px;background:#a7b5ba;border-radius:2px}#gap::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#41585e}
+#instruction{position:absolute;left:58px;top:643px;margin:0;font-size:18px;color:#50636c}
+#brand{position:absolute;left:12px;bottom:14px;width:162px;height:auto}
+#full{position:absolute;right:59px;bottom:22px;background:white;color:#50636c;border:0;border-bottom:1px solid #a5b2b8;font:19px Calibri,"Segoe UI",Arial,sans-serif;cursor:pointer;padding:3px 1px}
+</style>
+</head>
+<body>
+<main id="sheet" aria-label="Interactive CTM jump demonstration">
+<h1><strong>One network</strong> learns long jumps and local slopes</h1>
+<svg viewBox="0 0 1280 720" role="img" aria-labelledby="graph-title graph-desc">
+<title id="graph-title">An ODE trajectory, finite jump, and local tangent</title>
+<desc id="graph-desc">A is fixed at time t. The slider chooses an earlier target time s. One brown arc marks the jump to the selected point on the original ODE trajectory. The green tangent at A becomes prominent as s approaches t.</desc>
+<text x="56" y="145" font-size="18" fill="#50636c">ODE trajectory</text>
+<path id="trajectory" d="M57.00000 441.00000C85.03200 365.82962 113.06400 290.65949 165.12375 287.33968C217.18275 284.01986 297.70350 434.99285 369.35700 421.08111C441.01050 407.16937 522.10275 225.21153 595.04325 203.86976C667.98375 182.52798 753.08100 287.02331 807.00000 293.03071" fill="none" stroke="#c1cbce" stroke-width="2.75" stroke-linecap="round"/>
+<path d="M57 503H810" fill="none" stroke="#a7b5ba" stroke-width="1.4"/>
+<path id="tguide" fill="none" stroke="#c4cdcb" stroke-width="1" stroke-dasharray="2 4"/>
+<g id="jump">
+<path id="sguide" fill="none" stroke-width="1.2" stroke-dasharray="4 4"/>
+<path id="jumpArc" fill="none" stroke-width="3.65" stroke-linecap="round"/><path id="jumpHead"/>
+<circle id="endpoint" fill="white" stroke-width="3.2"/>
+<path id="tick" fill="none" stroke-width="2.7"/>
+<text class="mathtext" id="stime" y="486" text-anchor="middle" font-size="27">s</text>
+</g>
+<path id="tangent"/>
+<circle id="anchor" r="7.4" fill="#223137"/><text id="alabel" fill="#223137" font-weight="700" font-size="28">A</text>
+<text id="tlabel" class="mathtext" y="533" font-size="28" text-anchor="middle" fill="#465c65">t</text>
+<text x="56" y="553" font-size="17" fill="#50636c">0 (clean)</text><text x="807" y="553" font-size="17" fill="#50636c" text-anchor="end">T (noise)</text>
+</svg>
+<section class="mode" id="finite"><h2>Long jump</h2><div class="formula" aria-label="G sub theta of x sub t, t, s"><i>G</i><sub>θ</sub>(<b>x</b><sub>t</sub>, <i>t</i>, <i>s</i>)</div></section>
+<section class="mode" id="local"><h2>Infinitesimal jump</h2><div class="formula" aria-label="G sub theta of x sub t, t, t"><i>G</i><sub>θ</sub>(<b>x</b><sub>t</sub>, <i>t</i>, <i>t</i>)</div><div class="role">Diffusion slope</div></section>
+<div id="control-row"><label for="gap">Jump size</label><span id="large" aria-hidden="true">Large gap</span><input id="gap" type="range" min="0" max="1" step="any" value="0" aria-describedby="instruction"><span id="zero" aria-hidden="true">Zero gap</span></div>
+<p id="instruction">Drag the thumb or use the arrow keys.</p>
+<img id="brand" alt="Sony AI, page 6" src="data:image/png;base64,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">
+<button id="full" type="button" aria-pressed="false">Full screen</button>
+</main>
+<script>
+'use strict';
+const segments=[[[57.0,441.0],[85.032,365.829616],[113.064,290.6594905],[165.12375,287.3396759]],[[165.12375,287.3396759],[217.18275,284.0198612],[297.7035,434.9928518],[369.357,421.0811122]],[[369.357,421.0811122],[441.0105,407.1693726],[522.10275,225.2115316],[595.04325,203.8697553]],[[595.04325,203.8697553],[667.98375,182.527979],[753.081,287.0233061],[807.0,293.0307128]]];
+const xOffset=57.0, width=750.0,tStart=.245,tSource=.91;
+const byId=id=>document.getElementById(id),slider=byId('gap');
+const clamp=v=>Math.max(0,Math.min(1,v));
+function at(t){
+ const x=xOffset+width*t;
+ const s=segments.find(q=>x<=q[3][0]+1e-6)||segments[segments.length-1];
+ function evalAt(u){
+  const v=1-u;
+  return [0,1].map(k=>v*v*v*s[0][k]+3*v*v*u*s[1][k]+3*v*u*u*s[2][k]+u*u*u*s[3][k]);
+ }
+ let lo=0,hi=1;
+ for(let i=0;i<33;i++){let mid=(lo+hi)/2;if(evalAt(mid)[0]<x)lo=mid;else hi=mid;}
+ const u=(lo+hi)/2,v=1-u,q=evalAt(u);
+ const vel=[0,1].map(k=>3*(v*v*(s[1][k]-s[0][k])+2*u*v*(s[2][k]-s[1][k])+u*u*(s[3][k]-s[2][k])));
+ const n=Math.hypot(vel[0],vel[1]);
+ return {q,unit:vel.map(a=>a/n)};
+}
+const fixed=at(tSource), A=fixed.q;
+const set=(id,attr,txt)=>byId(id).setAttribute(attr,txt);
+const xy=(id,x,y)=>{set(id,'x',x);set(id,'y',y)};
+const pt=(p)=>p.map(v=>v.toFixed(4)).join(' ');
+const move=(p,u,k,n=[0,0],d=0)=>[p[0]+k*u[0]+d*n[0],p[1]+k*u[1]+d*n[1]];
+function polygon(v){return 'M'+v.map(pt).join('L')+'Z'}
+function arrowPath(a,tip,sw,headLength,headHalf){
+ const dx=tip[0]-a[0],dy=tip[1]-a[1],len=Math.hypot(dx,dy);
+ if(len<.0001)return '';
+ const u=[dx/len,dy/len],n=[-u[1],u[0]],hl=Math.min(headLength,len*.28);
+ const w=Math.min(sw/2,len*.1),hh=Math.min(headHalf,hl*.44),base=move(tip,u,-hl);
+ return polygon([move(a,u,0,n,w),move(base,u,0,n,w),move(base,u,0,n,hh),tip,move(base,u,0,n,-hh),move(base,u,0,n,-w),move(a,u,0,n,-w)]);
+}
+const rgb=(hex,amount)=>'rgb('+[0,2,4].map(i=>Math.round(255+(parseInt(hex.slice(i,i+2),16)-255)*amount)).join(',')+')';
+const ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+set('anchor','cx',A[0]);set('anchor','cy',A[1]);xy('alabel',A[0]+15,A[1]-12);
+set('tguide','d','M'+pt([A[0],A[1]+8])+'V501');set('tlabel','x',A[0]);
+const tanU=fixed.unit.map(z=>-z);
+set('tangent','d',arrowPath(move(A,tanU,3),move(A,tanU,78),5.6,18,7.6));
+function draw(q){
+ q=clamp(q);const frac=1-q,s=tStart+(tSource-tStart)*q;
+ const w=ease(q),B=at(s).q;
+ const dx=B[0]-A[0],dy=B[1]-A[1],L=Math.hypot(dx,dy);
+ const u=L>.0001?[dx/L,dy/L]:tanU,r=Math.min(6.1,L*.13);
+ const brown=rgb('A44A1C',1-.83*w);
+ const up=[-u[1],u[0]],lift=134*Math.pow(frac,1.65);
+ const C1=move(A,u,.16*L,up,1.02*lift),C2=move(B,u,-.254*L,up,1.13*lift);
+ const travel=[B[0]-C2[0],B[1]-C2[1]],len=Math.hypot(...travel);
+ const endDir=len>1e-7?travel.map(a=>a/len):tanU;
+ const across=[-endDir[1],endDir[0]],head=Math.min(15,.2*L);
+ const tip=move(B,endDir,-r),shaftEnd=move(tip,endDir,-.50*head);
+ set('jumpArc','d',L>1.1?'M'+pt(A)+'C'+pt(C1)+' '+pt(C2)+' '+pt(shaftEnd):'');set('jumpArc','stroke',brown);
+ set('jumpHead','d',L>4?polygon([tip,move(tip,endDir,-head,across,.4*head),move(tip,endDir,-head,across,-.4*head)]):'');set('jumpHead','fill',brown);
+ const end=byId('endpoint');end.setAttribute('cx',B[0]);end.setAttribute('cy',B[1]);end.setAttribute('r',r);end.setAttribute('stroke',brown);end.style.display=L>15?'':'none';
+ set('sguide','d',L>8?'M'+pt([B[0],B[1]+7])+'V497':'');set('sguide','stroke',rgb('A44A1C',.45-.34*w));
+ set('tick','d',L>8?'M'+pt([B[0],500])+'V505':'');set('tick','stroke',brown);
+ set('stime','x',B[0]);set('stime','fill',brown);byId('stime').style.display=L>29?'':'none';
+ set('tangent','fill','#176848');set('tangent','fill-opacity',.10+.90*w);byId('finite').style.color=rgb('A44A1C',1-.69*w);byId('local').style.color=rgb('176848',.28+.72*w);
+ slider.setAttribute('aria-valuetext',q===1?'Zero time gap, local diffusion slope':q===0?'Largest illustrated time gap, long jump':'Target time '+s.toFixed(4)+'; source time '+tSource);
+}
+let drawFrame=0;
+function scheduleDraw(){
+ if(!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;draw(Number(slider.value));});
+}
+function change(q){slider.value=String(clamp(q));scheduleDraw();}
+slider.addEventListener('input',scheduleDraw);
+function fromPointer(clientX){
+ const rect=slider.getBoundingClientRect(),thumbRadius=8*rect.width/527;
+ change((clientX-rect.left-thumbRadius)/(rect.width-2*thumbRadius));
+}
+let activePointer=null;
+if(window.PointerEvent){
+ slider.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  e.preventDefault();slider.focus();activePointer=e.pointerId;
+  if(slider.setPointerCapture)slider.setPointerCapture(e.pointerId);
+  fromPointer(e.clientX);
+ });
+ window.addEventListener('pointermove',e=>{
+  if(e.pointerId===activePointer){e.preventDefault();fromPointer(e.clientX);}
+ });
+ window.addEventListener('pointerup',e=>{
+  if(e.pointerId!==activePointer)return;
+  fromPointer(e.clientX);activePointer=null;
+  if(slider.hasPointerCapture(e.pointerId))slider.releasePointerCapture(e.pointerId);
+ });
+ slider.addEventListener('lostpointercapture',()=>{activePointer=null});
+ window.addEventListener('pointercancel',()=>{activePointer=null});
+}else{
+ slider.addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
+  e.preventDefault();slider.focus();activePointer=0;fromPointer(e.clientX);
+ });
+ window.addEventListener('mousemove',e=>{if(activePointer===0)fromPointer(e.clientX)});
+ window.addEventListener('mouseup',e=>{if(activePointer===0){fromPointer(e.clientX);activePointer=null}});
+}
+slider.addEventListener('click',e=>{if(e.detail>0)fromPointer(e.clientX)});
+slider.addEventListener('keydown',e=>{
+ const step=e.shiftKey ? 0.05 : 0.002, v=Number(slider.value);
+ const updates={ArrowLeft:v-step,ArrowDown:v-step,ArrowRight:v+step,ArrowUp:v+step,Home:0,End:1,PageDown:v-.1,PageUp:v+.1};
+ if(Object.prototype.hasOwnProperty.call(updates,e.key)){e.preventDefault();change(updates[e.key]);}
+});
+const sheet=byId('sheet');
+function fit(){sheet.style.setProperty('--scale',Math.min(innerWidth/1280,innerHeight/720));}
+window.addEventListener('resize',fit);
+const fs=byId('full');fs.addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(_){fs.style.display='none';}});
+document.addEventListener('fullscreenchange',()=>{const on=Boolean(document.fullscreenElement);fs.textContent=on?'Exit full screen':'Full screen';fs.setAttribute('aria-pressed',String(on));fit()});
+fit();change(0);
+</script>
+</body>
+</html>
