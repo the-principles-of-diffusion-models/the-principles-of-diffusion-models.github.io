@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MessageSquare, Send, Reply, ThumbsUp, ThumbsDown, Link2, Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { protectedWrite } from '../lib/protectedWrite';
 import 'katex/dist/katex.min.css';
 import { InlineMath, BlockMath } from 'react-katex';
 
@@ -192,17 +193,16 @@ export default function CommentsSection() {
     setIsSubmitting(true);
     setSubmitMessage('');
     try {
-      const { error } = await supabase.rpc('book_submit_comment', {
+      await protectedWrite('comment', {
         p_author_name: name, p_email: address, p_content: body,
         p_parent_id: parentId, p_token: getBrowserToken(),
       });
-      if (error) throw error;
       setSubmitMessage('Comment submitted successfully! It will appear after moderation.');
       setAuthorName(''); setEmail(''); setContent(''); setReplyingTo(null);
       // Do not invoke the old public email notification endpoint.
     } catch (err) {
       const message = typeof err === 'object' && err !== null && 'message' in err ? String(err.message) : '';
-      setSubmitMessage(message.includes('Rate limit') ? 'Too many submissions. Please try again later.' : 'Failed to submit comment. Please try again.');
+      setSubmitMessage(message.includes('Rate limit') ? 'Too many submissions. Please try again later.' : message.includes('Security verification') ? 'Security verification failed. Please try again.' : 'Failed to submit comment. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -232,15 +232,14 @@ export default function CommentsSection() {
     setReactionMessage('');
     try {
       const current = findCommentById(comments, commentId)?.my_reaction ?? 0;
-      const { error } = await supabase.rpc('book_set_reaction', {
+      await protectedWrite('reaction', {
         p_comment_id: commentId, p_reaction: current === reaction ? 0 : reaction,
         p_token: getBrowserToken(),
       });
-      if (error) throw error;
       await fetchComments();
     } catch (err) {
       const message = typeof err === 'object' && err !== null && 'message' in err ? String(err.message) : '';
-      setReactionMessage(message.includes('Rate limit') ? 'Too many reactions. Please try again later.' : 'Failed to save reaction. Please try again.');
+      setReactionMessage(message.includes('Rate limit') ? 'Too many reactions. Please try again later.' : message.includes('Security verification') ? 'Security verification failed. Please try again.' : 'Failed to save reaction. Please try again.');
     } finally { setReactingCommentId(null); }
   };
 
@@ -310,7 +309,7 @@ export default function CommentsSection() {
             </form>
           )}
         </div>
-        {comment.replies.length > 0 && <div className="mt-2">{comment.replies.map(r => renderComment(r, depth + 1))}</div>}
+        {depth < 12 && comment.replies.length > 0 && <div className="mt-2">{comment.replies.map(r => renderComment(r, depth + 1))}</div>}
       </div>
     );
   };
@@ -322,7 +321,7 @@ export default function CommentsSection() {
         <h2 className="text-2xl font-semibold text-slate-800 dark:text-slate-100">Discussion &amp; Feedback</h2>
       </div>
       <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-        Your email address will not be published. Required fields are marked <span className="text-red-500">*</span>. New comments and replies are subject to moderation.
+        Your email address will not be published. Required fields are marked <span className="text-red-500">*</span>. New comments and replies are subject to moderation. Cloudflare Turnstile helps prevent automated abuse, and this site stores random browser identifiers to count visits and remember reactions.
       </p>
       <form onSubmit={e => handleSubmit(e, null)} className="mb-8">
         <div className="space-y-4">
