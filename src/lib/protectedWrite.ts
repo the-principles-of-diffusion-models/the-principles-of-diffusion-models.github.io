@@ -2,7 +2,7 @@ import { supabase } from './supabase';
 
 // Replace this PUBLIC site key with your Cloudflare Turnstile Site Key.
 // NEVER put the Turnstile Secret Key or a Supabase service/secret key here.
-const SITE_KEY = 'REPLACE_WITH_PUBLIC_TURNSTILE_SITE_KEY';
+const SITE_KEY = '0x4AAAAAAGd2Hm8kh7skuduo';
 type Action = 'comment' | 'reaction' | 'visit';
 type Turnstile = {
   ready: (callback: () => void) => void;
