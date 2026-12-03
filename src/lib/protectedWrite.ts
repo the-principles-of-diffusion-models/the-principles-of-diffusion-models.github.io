@@ -11,31 +11,52 @@ type Turnstile = {
 };
 const getTurnstile = () => (window as Window & { turnstile?: Turnstile }).turnstile;
 let loading: Promise<Turnstile> | undefined;
+
 function loadTurnstile(): Promise<Turnstile> {
-  const existing = getTurnstile();
-  if (existing) return Promise.resolve(existing);
   if (loading) return loading;
+
   loading = new Promise<Turnstile>((resolve, reject) => {
+    const w = window as Window & {
+      bookTurnstileOnload?: () => void;
+    };
+
     const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    script.async = true;
-    script.defer = true;
-    const timer = window.setTimeout(() => fail(), 12000);
+
+    const timer = window.setTimeout(() => fail(), 20000);
+
     function fail() {
       window.clearTimeout(timer);
+      delete w.bookTurnstileOnload;
       script.remove();
       reject(new Error('Security verification could not load.'));
     }
-    script.onload = () => {
+
+    w.bookTurnstileOnload = () => {
       const api = getTurnstile();
-      if (!api) { fail(); return; }
-      api.ready(() => { window.clearTimeout(timer); resolve(api); });
+
+      if (!api) {
+        fail();
+        return;
+      }
+
+      window.clearTimeout(timer);
+      delete w.bookTurnstileOnload;
+      resolve(api);
     };
+
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=bookTurnstileOnload';
+    script.async = true;
     script.onerror = fail;
+
     document.head.appendChild(script);
-  }).catch((error: unknown) => { loading = undefined; throw error; });
+  }).catch((error: unknown) => {
+    loading = undefined;
+    throw error;
+  });
+
   return loading;
 }
+
 
 // Serialize widgets so visitor tracking and a user action cannot overlap.
 let queue: Promise<unknown> = Promise.resolve();
