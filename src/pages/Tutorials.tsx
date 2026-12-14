@@ -4,7 +4,6 @@ import {
   CalendarDays,
   ExternalLink,
   FileText,
-  Github,
   Globe,
   GraduationCap,
   MapPin,
@@ -22,7 +21,6 @@ type Resource = {
   action: string;
   icon: typeof FileText;
   primary?: boolean;
-  githubHref?: string;
 };
 
 type TutorialInfo = {
@@ -32,6 +30,7 @@ type TutorialInfo = {
   date: string;
   location: string;
   description: string;
+  organizers: string[];
   speakers: string[];
   resources: Resource[];
   otherTutorialPath: string;
@@ -39,6 +38,7 @@ type TutorialInfo = {
 };
 
 const neuripsPdf = 'NeurIPS-26-tutorial-the-principles-of-diffusion-models-discrete.pdf';
+const cvprPdf = 'CVPR-26-tutorial-the-principles-of-diffusion-models-discrete.pdf';
 const neurips: TutorialInfo = {
   id: 'neurips-26-tutorial',
   conference: 'NeurIPS 2026 Tutorial',
@@ -46,8 +46,9 @@ const neurips: TutorialInfo = {
   date: 'December 7, 2026',
   location: 'Sydney, Australia',
   description:
-    'Building on the foundations of The Principles of Diffusion Models, this tutorial explores discrete and continuous diffusion for language modeling, fast generation with flow maps, and the integration of diffusion with autoregressive LLMs.',
-  speakers: ['Stefano Ermon', 'Chieh-Hsin (Jesse) Lai', 'Subham Sekhar Sahoo'],
+    'Building on the foundations of The Principles of Diffusion Models, this tutorial explores discrete and continuous diffusion for scalable language modeling and fast generation.',
+  organizers: ['Chieh-Hsin (Jesse) Lai', 'Subham Sekhar Sahoo', 'Yuki Mitsufuji', 'Stefano Ermon'],
+  speakers: ['Stefano Ermon', 'Subham Sekhar Sahoo', 'Chieh-Hsin (Jesse) Lai'],
   resources: [
     {
       title: 'NeurIPS official page',
@@ -70,7 +71,6 @@ const neurips: TutorialInfo = {
       action: 'Open PDF',
       icon: FileText,
       primary: true,
-      githubHref: `https://github.com/the-principles-of-diffusion-models/the-principles-of-diffusion-models.github.io/blob/main/public/assets/${neuripsPdf}`,
     },
   ],
   otherTutorialPath: '/cvpr-26-tutorial',
@@ -84,7 +84,8 @@ const cvpr: TutorialInfo = {
   date: 'June 3, 2026',
   location: 'Denver, Colorado, USA',
   description:
-    'A tutorial on the foundations of continuous and discrete diffusion models, with an emphasis on fast sampling, flow-map models, distillation, and practical implementation.',
+    'A tutorial on the foundations of continuous and discrete diffusion models, with an emphasis on fast sampling and practical implementation.',
+  organizers: ['Chieh-Hsin (Jesse) Lai', 'Subham Sekhar Sahoo', 'Yang Song', 'Dongjun Kim', 'Yuki Mitsufuji', 'Stefano Ermon'],
   speakers: ['Chieh-Hsin (Jesse) Lai', 'Yuki Mitsufuji', 'Subham Sekhar Sahoo'],
   resources: [
     {
@@ -102,11 +103,12 @@ const cvpr: TutorialInfo = {
       icon: Globe,
     },
     {
-      title: 'Tutorial schedule',
-      description: 'Browse the session outlines, live demos, and references.',
-      href: 'https://sites.google.com/view/cvpr26-principles-of-diffusion/schedule',
-      action: 'View schedule',
+      title: 'Materials',
+      description: 'Lecture slides on continuous and discrete diffusion models and fast sampling.',
+      href: `${import.meta.env.BASE_URL}assets/${cvprPdf}`,
+      action: 'Open PDF',
       icon: FileText,
+      primary: true,
     },
   ],
   otherTutorialPath: '/neurips-26-tutorial',
@@ -140,17 +142,6 @@ function ResourceCard({ resource }: { resource: Resource }) {
           {resource.action}
           <ExternalLink className="h-4 w-4" />
         </a>
-        {resource.githubHref && (
-          <a
-            href={resource.githubHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-white dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700"
-          >
-            <Github className="h-4 w-4" />
-            View on GitHub
-          </a>
-        )}
       </div>
     </article>
   );
@@ -192,24 +183,34 @@ function TutorialPage({ tutorial }: { tutorial: TutorialInfo }) {
               {tutorial.location}
             </span>
           </div>
-          <p className="mt-6 max-w-3xl text-lg leading-relaxed text-slate-700 dark:text-slate-300">
-            {tutorial.description}
-          </p>
-          <div className="mt-6 border-t border-orange-100 pt-5 dark:border-slate-700">
-            <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
-              <Users className="h-4 w-4 text-orange-500" />
-              Speakers
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {tutorial.speakers.map((speaker) => (
-                <span
-                  key={speaker}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-                >
-                  {speaker}
-                </span>
-              ))}
-            </div>
+          <div className="mt-6">
+            <h2 className="mb-2 text-lg font-semibold text-slate-800 dark:text-slate-200">Abstract</h2>
+            <p className="max-w-3xl text-lg leading-relaxed text-slate-700 dark:text-slate-300">
+              {tutorial.description}
+            </p>
+          </div>
+          <div className="mt-6 space-y-5 border-t border-orange-100 pt-5 dark:border-slate-700">
+            {[
+              { label: 'Organizers', names: tutorial.organizers },
+              { label: 'Speakers', names: tutorial.speakers },
+            ].map(({ label, names }) => (
+              <div key={label}>
+                <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-slate-800 dark:text-slate-200">
+                  <Users className="h-5 w-5 text-orange-500" />
+                  {label}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {names.map((name) => (
+                    <span
+                      key={name}
+                      className="rounded-full border border-slate-200 bg-white px-4 py-2 text-base font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      {name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </header>
 
